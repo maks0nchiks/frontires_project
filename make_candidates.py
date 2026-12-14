@@ -241,11 +241,44 @@ def make_chunks(pages: list[tuple[int, str]]) -> list[list[tuple[str, int]]]:
         current.append((sentence, page_number))
         current_words += words
 
+
     if current:
         if chunks and current_words < MIN_WORDS:
-            chunks[-1].extend(current)
+            combined = chunks[-1] + current
+            best_split = None
+            best_difference = None
+
+            for split_index in range(1, len(combined)):
+                left = combined[:split_index]
+                right = combined[split_index:]
+
+                left_words = sum(
+                    count_words(sentence)
+                    for sentence, page in left
+                )
+                right_words = sum(
+                    count_words(sentence)
+                    for sentence, page in right
+                )
+
+                if (
+                    MIN_WORDS <= left_words <= MAX_WORDS
+                    and MIN_WORDS <= right_words <= MAX_WORDS
+                ):
+                    difference = abs(right_words - TARGET_WORDS)
+
+                    if best_difference is None or difference < best_difference:
+                        best_split = split_index
+                        best_difference = difference
+
+            if best_split is not None:
+                chunks[-1] = combined[:best_split]
+                chunks.append(combined[best_split:])
+            else:
+                chunks.append(current)
         else:
             chunks.append(current)
+
 
     return chunks
 
