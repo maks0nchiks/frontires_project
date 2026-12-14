@@ -21,6 +21,7 @@ INSTRUCTIONS = """
 """
 
 
+
 def load_index():
     if not INDEX_PATH.exists():
         raise FileNotFoundError("Файл index.json не найден")
@@ -31,16 +32,55 @@ def load_index():
     if not isinstance(records, list) or not records:
         raise ValueError("Индекс пуст или имеет неправильный формат")
 
+    required_fields = {"id", "text", "source", "embedding"}
+    identifiers = set()
     dimensions = set()
 
-    for record in records:
-        if not all(key in record for key in ("id", "text", "source", "embedding")):
-            raise ValueError("В записи индекса отсутствуют обязательные поля")
+    for number, record in enumerate(records, start=1):
+        if not isinstance(record, dict):
+            raise ValueError(
+                f"Запись {number} не является словарём"
+            )
 
-        embedding = np.asarray(record["embedding"], dtype=float)
+        if not required_fields.issubset(record):
+            raise ValueError(
+                f"В записи {number} отсутствуют обязательные поля"
+            )
+
+        for field in ("id", "text", "source"):
+            if not isinstance(record[field], str) or not record[field].strip():
+                raise ValueError(
+                    f"Некорректное поле {field} в записи {number}"
+                )
+
+        if record["id"] in identifiers:
+            raise ValueError(
+                f"Повторяющийся ID: {record['id']}"
+            )
+
+        identifiers.add(record["id"])
+
+        try:
+            embedding = np.asarray(record["embedding"], dtype=float)
+        except (TypeError, ValueError):
+            raise ValueError(
+                f"Некорректный вектор: {record['id']}"
+            )
 
         if embedding.ndim != 1 or len(embedding) == 0:
-            raise ValueError(f"Некорректный вектор: {record['id']}")
+            raise ValueError(
+                f"Некорректная размерность вектора: {record['id']}"
+            )
+
+        if not np.all(np.isfinite(embedding)):
+            raise ValueError(
+                f"Вектор содержит некорректные числа: {record['id']}"
+            )
+
+        if np.linalg.norm(embedding) == 0:
+            raise ValueError(
+                f"Нулевой вектор: {record['id']}"
+            )
 
         dimensions.add(len(embedding))
 
@@ -48,6 +88,7 @@ def load_index():
         raise ValueError("Размерности векторов различаются")
 
     return records
+
 
 
 def get_query_embedding(client, model, question):
