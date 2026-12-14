@@ -4,7 +4,7 @@ from collections import Counter
 
 
 BASE_DIR = Path(__file__).resolve().parent
-CORPUS_PATH = BASE_DIR / "corpus_candidates.json"
+CORPUS_PATH = BASE_DIR / "corpus.json"
 
 
 with open(CORPUS_PATH, "r", encoding="utf-8") as file:

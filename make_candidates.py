@@ -9,7 +9,7 @@ from pypdf import PdfReader
 BASE_DIR = Path(__file__).resolve().parent
 SOURCES_DIR = BASE_DIR / "sources"
 CONVERTED_DIR = BASE_DIR / "converted_txt"
-OUTPUT_PATH = BASE_DIR / "corpus_candidates.json"
+OUTPUT_PATH = BASE_DIR / "corpus.json"
 
 TARGET_WORDS = 120
 MIN_WORDS = 80
